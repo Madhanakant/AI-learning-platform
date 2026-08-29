@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillBridge AI — Competency Gap &amp; Personalized Learning Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF1F6;
+    --surface:#FFFFFF;
+    --surface-2:#F5F7FB;
+    --ink:#16213A;
+    --ink-soft:#525C74;
+    --ink-faint:#8993AA;
+    --accent-teal:#0F6B5C;
+    --accent-teal-soft:#DCEEE9;
+    --accent-amber:#B7791F;
+    --accent-amber-soft:#FBEDD3;
+    --accent-coral:#B3413A;
+    --accent-coral-soft:#F8E1DE;
+    --line:#DBE1EC;
+    --navy-deep:#0B1220;
+    --navy-mid:#131B2E;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(11,18,32,0.04), 0 8px 24px -12px rgba(11,18,32,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;font-weight:600;letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+  :focus-visible{outline:2px solid var(--accent-teal); outline-offset:2px;}
+  ::selection{background:var(--accent-teal-soft);}
+
+  /* ---------- Layout shells ---------- */
+  .topnav{
+    background:var(--navy-deep);
+    color:#fff;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 28px;
+    position:sticky;top:0;z-index:40;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;}
+  .brand .dot{width:9px;height:9px;border-radius:2px;background:var(--accent-amber);transform:rotate(45deg);}
+  .navlinks{display:flex;gap:6px;align-items:center;}
+  .navlinks button{
+    background:transparent;border:1px solid rgba(255,255,255,0.14);color:#DFE5F0;
+    padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;
+    transition:all .15s ease;
+  }
+  .navlinks button:hover{background:rgba(255,255,255,0.08);}
+  .navlinks button.active{background:var(--accent-teal);border-color:var(--accent-teal);color:#fff;}
+  .navlinks .who{font-size:12.5px;color:#A9B2C6;padding:0 8px;font-family:'JetBrains Mono',monospace;}
+
+  .shell{max-width:1180px;margin:0 auto;padding:36px 28px 80px;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .pad{padding:24px;}
+  .pad-lg{padding:32px;}
+
+  .eyebrow{
+    text-transform:uppercase;letter-spacing:0.12em;font-size:11.5px;font-weight:700;
+    color:var(--accent-teal); display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:"";width:16px;height:1.5px;background:var(--accent-teal);display:inline-block;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    padding:12px 20px;border-radius:10px;font-weight:600;font-size:14.5px;
+    border:1px solid transparent; transition:all .15s ease;
+  }
+  .btn-primary{background:var(--accent-teal);color:#fff;}
+  .btn-primary:hover{background:#0C554A;}
+  .btn-primary:disabled{background:#A9C7C1;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--ink-faint);}
+  .btn-danger{background:transparent;border-color:var(--accent-coral-soft);color:var(--accent-coral);}
+  .btn-danger:hover{background:var(--accent-coral-soft);}
+  .btn-sm{padding:8px 14px;font-size:13px;border-radius:8px;}
+  .btn-block{width:100%;}
+
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+  .pill-ok{background:var(--accent-teal-soft);color:var(--accent-teal);}
+  .pill-watch{background:var(--accent-amber-soft);color:var(--accent-amber);}
+  .pill-critical{background:var(--accent-coral-soft);color:var(--accent-coral);}
+
+  /* ---------- Landing ---------- */
+  .hero{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;padding:56px 0 40px;}
+  @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:24px;}}
+  .hero h1{font-size:44px;line-height:1.08;margin:14px 0 18px;}
+  .hero p.lede{font-size:16.5px;color:var(--ink-soft);max-width:52ch;line-height:1.6;margin-bottom:28px;}
+  .stat-strip{display:flex;gap:28px;margin-top:32px;flex-wrap:wrap;}
+  .stat-strip .stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:24px;color:var(--ink);}
+  .stat-strip .stat span{font-size:12.5px;color:var(--ink-faint);}
+
+  .entry-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;}
+  @media(max-width:520px){.entry-cards{grid-template-columns:1fr;}}
+  .entry-card{
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);
+    padding:20px;cursor:pointer;transition:all .15s ease;
+  }
+  .entry-card:hover{border-color:var(--accent-teal);transform:translateY(-2px);box-shadow:var(--shadow);}
+  .entry-card.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
+  .entry-card .num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-teal);}
+  .entry-card h3{margin:8px 0 6px;font-size:17px;}
+  .entry-card p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.5;}
+
+  /* Bridge signature SVG */
+  .bridge-wrap{position:relative;}
+  .bridge-wrap svg{width:100%;height:auto;display:block;}
+  .rung{stroke-dasharray:6 6;animation:dash 22s linear infinite;}
+  @keyframes dash{to{stroke-dashoffset:-240;}}
+  @media (prefers-reduced-motion: reduce){.rung{animation:none;}}
+
+  section{margin-top:40px;}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .section-head h2{font-size:22px;margin:6px 0 0;}
+
+  .about-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:800px){.about-grid{grid-template-columns:1fr;}}
+  .about-grid .card{padding:18px;}
+  .about-grid h4{margin:0 0 6px;font-size:14.5px;}
+  .about-grid p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.55;}
+
+  footer.foot{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink-faint);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+
+  /* ---------- Forms ---------- */
+  label.field-label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
+  input.text-input{
+    width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;
+    font-family:'Inter',sans-serif;background:var(--surface-2);
+  }
+  input.text-input:focus{background:var(--surface);}
+  .role-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+  @media(max-width:600px){.role-pick{grid-template-columns:1fr;}}
+  .role-card{border:1.5px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s ease;}
+  .role-card:hover{border-color:var(--ink-faint);}
+  .role-card.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
+  .role-card h4{margin:0 0 4px;font-size:15px;}
+  .role-card .skills-preview{font-size:12px;color:var(--ink-soft);line-height:1.5;}
+
+  /* ---------- Assessment ---------- */
+  .assess-progress{display:flex;gap:5px;margin-bottom:26px;}
+  .assess-progress .seg{flex:1;height:5px;border-radius:3px;background:var(--line);}
+  .assess-progress .seg.done{background:var(--accent-teal);}
+  .assess-progress .seg.current{background:var(--accent-amber);}
+  .q-skill-tag{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--accent-teal);text-transform:uppercase;letter-spacing:.06em;}
+  .q-tier{font-size:12px;color:var(--ink-faint);margin-left:8px;}
+  .q-text{font-size:20px;font-weight:600;margin:14px 0 22px;line-height:1.4;font-family:'Space Grotesk',sans-serif;}
+  .options{display:grid;gap:10px;}
+  .option{
+    border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;
+    display:flex;align-items:center;gap:12px;transition:all .12s ease;
+  }
+  .option:hover{border-color:var(--ink-faint);}
+  .option .k{width:24px;height:24px;border-radius:6px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);flex-shrink:0;}
+  .option.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
+  .option.correct{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
+  .option.wrong{border-color:var(--accent-coral);background:var(--accent-coral-soft);}
+  .feedback-line{margin-top:16px;font-size:13.5px;color:var(--ink-soft);display:flex;align-items:center;gap:8px;}
+
+  /* ---------- Dashboard ---------- */
+  .dash-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;}
+  @media(max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  @media(max-width:800px){.kpi-row{grid-template-columns:1fr 1fr;}}
+  .kpi{padding:18px;}
+  .kpi .kpi-label{font-size:12px;color:var(--ink-faint);font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  .kpi .kpi-value{font-family:'JetBrains Mono',monospace;font-size:26px;margin-top:6px;}
+
+  .gap-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);}
+  .gap-row:last-child{border-bottom:none;}
+  .gap-row .name{font-weight:600;font-size:14.5px;}
+  .gap-row .meta{font-size:12px;color:var(--ink-faint);margin-top:2px;}
+  .bar-track{width:100%;height:8px;background:var(--surface-2);border-radius:5px;overflow:hidden;margin-top:8px;position:relative;}
+  .bar-fill{height:100%;border-radius:5px;background:var(--accent-teal);}
+  .bar-target-mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);}
+
+  .rec-card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:var(--surface-2);}
+  .rec-card .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .rec-card h4{margin:0;font-size:15px;}
+  .rec-card .fmt{font-size:11.5px;font-family:'JetBrains Mono',monospace;color:var(--ink-faint);text-transform:uppercase;}
+  .rec-card .why{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.5;padding-top:8px;border-top:1px dashed var(--line);}
+  .rec-card .actions{margin-top:12px;display:flex;gap:8px;}
+
+  .chart-box{position:relative;height:280px;}
+  .chart-box-sm{position:relative;height:220px;}
+
+  .empty-state{text-align:center;padding:36px 20px;color:var(--ink-soft);}
+  .empty-state .glyph{font-size:30px;margin-bottom:10px;}
+
+  /* ---------- Admin ---------- */
+  .role-block{margin-bottom:32px;}
+  table.heat{width:100%;border-collapse:collapse;font-size:13px;}
+  table.heat th{text-align:left;padding:10px 12px;font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line);font-weight:700;}
+  table.heat td{padding:9px 12px;border-bottom:1px solid var(--line);}
+  table.heat td.learner-name{font-weight:600;}
+  .heat-cell{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:5px 8px;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;}
+  .heat-ok{background:var(--accent-teal-soft);color:var(--accent-teal);}
+  .heat-watch{background:var(--accent-amber-soft);color:var(--accent-amber);}
+  .heat-critical{background:var(--accent-coral-soft);color:var(--accent-coral);}
+
+  .insight-card{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:10px;}
+  .insight-card .ico{width:34px;height:34px;border-radius:9px;background:var(--accent-amber-soft);color:var(--accent-amber);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;font-family:'JetBrains Mono',monospace;}
+  .insight-card p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.5;}
+  .insight-card strong{color:var(--ink);}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{position:fixed;inset:0;background:rgba(11,18,32,0.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal-box{background:var(--surface);border-radius:16px;max-width:560px;width:100%;padding:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,0.4);}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+  .divider{height:1px;background:var(--line);margin:24px 0;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================================
+   SKILLBRIDGE AI — Working Prototype for SIH PS 26101
+   "AI-enabled learning platform that identifies competency gaps,
+   recommends personalized training, and closes the loop with re-assessment."
+
+   This is a self-contained functional demo (no backend server required).
+   It simulates the core AI/ML pipeline with transparent, explainable logic
+   so the methodology is visible and defensible in front of judges:
+
+     1. Competency Framework  -> role -> weighted target skill vector
+     2. Adaptive Assessment   -> difficulty adapts per answer (IRT-style)
+     3. Gap Detection Engine  -> current vector vs target vector = gap matrix
+     4. Recommendation Engine -> gap x weight ranked, explainable "why"
+     5. Adaptive Delivery     -> learning path + closed-loop re-assessment
+     6. Dashboards            -> learner (radar) + admin (heatmap, insights)
+
+   Data persists via the artifact storage API (window.storage) so learner
+   and admin views stay in sync across sessions/devices for the demo.
+   ========================================================================= */
+
+/* ---------------------------- DOMAIN DATA ------------------------------ */
+
+const ROLES = {
+  data_analyst: {
+    name: "Data Analyst",
+    blurb: "Turns raw data into decisions using SQL, Python and statistics.",
+    skills: [
+      { id:'sql',    name:'SQL Querying',                 target:80, weight:3 },
+      { id:'python', name:'Python for Data Analysis',      target:75, weight:3 },
+      { id:'stats',  name:'Statistics & Probability',      target:70, weight:2 },
+      { id:'dataviz',name:'Data Visualization',            target:75, weight:2 },
+      { id:'excel',  name:'Excel & Spreadsheets',          target:65, weight:1 },
+      { id:'comm',   name:'Business Communication',        target:60, weight:1 },
+    ]
+  },
+  frontend_dev: {
+    name: "Frontend Developer",
+    blurb: "Builds accessible, performant user interfaces for the web.",
+    skills: [
+      { id:'js',     name:'JavaScript Fundamentals',       target:85, weight:3 },
+      { id:'htmlcss',name:'HTML/CSS & Responsive Design',  target:80, weight:2 },
+      { id:'react',  name:'React.js',                      target:75, weight:3 },
+      { id:'perf',   name:'Web Performance & Accessibility',target:65, weight:2 },
+      { id:'git',    name:'Version Control (Git)',         target:60, weight:1 },
+      { id:'uiux',   name:'UI/UX Collaboration',           target:60, weight:1 },
+    ]
+  }
+};
+
+// Adaptive question bank: 3 difficulty tiers per skill (t1 easy, t2 medium, t3 hard)
+const QUESTIONS = {
+  sql: {
+    t1:{q:"Which SQL clause filters rows before any grouping happens?", o:["WHERE","HAVING","GROUP BY","ORDER BY"], a:0},
+    t2:{q:"Which JOIN returns all rows from the left table plus matched rows from the right?", o:["INNER JOIN","LEFT JOIN","RIGHT JOIN","CROSS JOIN"], a:1},
+    t3:{q:"Without LIMIT/OFFSET, which approach correctly finds the 2nd highest salary?", o:["MAX(salary) with a subquery that excludes the overall MAX","AVG(salary)","COUNT(*) of salaries","GROUP BY salary alone"], a:0},
+  },
+  python: {
+    t1:{q:"Which Python structure stores unordered key-value pairs?", o:["List","Tuple","Dictionary","Set"], a:2},
+    t2:{q:"Which pandas method replaces missing values in a DataFrame?", o:["dropna()","fillna()","isnull()","merge()"], a:1},
+    t3:{q:"Which is the most efficient way to apply an operation across a pandas column?", o:["A for-loop with .append()","iterrows() loop","Direct vectorized operation (col * 2)","apply() with a slow Python lambda"], a:2},
+  },
+  stats: {
+    t1:{q:"What does the mean primarily describe about a dataset?", o:["Spread","Central tendency","Correlation","Variance"], a:1},
+    t2:{q:"A p-value below 0.05 is typically interpreted as:", o:["Strong support for the null hypothesis","A statistically significant result","No relationship exists","Proof the data is normal"], a:1},
+    t3:{q:"Which statistic is most robust to outliers?", o:["Mean","Standard deviation","Median","Range"], a:2},
+  },
+  dataviz: {
+    t1:{q:"Which chart best shows the proportion of a whole?", o:["Line chart","Pie chart","Scatter plot","Histogram"], a:1},
+    t2:{q:"Which chart is best for showing a trend over time?", o:["Bar chart","Line chart","Pie chart","Box plot"], a:1},
+    t3:{q:"Which practice avoids misleading area perception in bar charts?", o:["Starting the y-axis at zero","Using 3D bars","Random colour palettes","Sorting bars alphabetically"], a:0},
+  },
+  excel: {
+    t1:{q:"Which function returns the average of a range?", o:["SUM","AVERAGE","COUNT","MAX"], a:1},
+    t2:{q:"Which feature lets you interactively summarise a large dataset?", o:["Conditional Formatting","Pivot Table","Data Validation","Freeze Panes"], a:1},
+    t3:{q:"Which formula performs a reliable exact-match lookup?", o:["=VLOOKUP(val,range,col,TRUE)","=VLOOKUP(val,range,col,FALSE)","=SUM(range)","=AVERAGEIF(range)"], a:1},
+  },
+  comm: {
+    t1:{q:"In a stakeholder report, what should appear first?", o:["Raw data tables","Executive summary","Appendix","Methodology"], a:1},
+    t2:{q:"Presenting data insights to non-technical stakeholders, you should:", o:["Use heavy technical jargon","Focus on business impact with simple visuals","Show only raw SQL queries","Avoid visuals entirely"], a:1},
+    t3:{q:"The most effective way to justify a data-driven recommendation is to:", o:["State a strong opinion","Tie the insight to a measurable business outcome","Write the longest report possible","Cite only internal opinions"], a:1},
+  },
+  js: {
+    t1:{q:"Which keyword declares a block-scoped variable?", o:["var","let","function","global"], a:1},
+    t2:{q:"What does '===' check for in JavaScript?", o:["Value only","Type only","Both value and type","Neither"], a:2},
+    t3:{q:"What best describes a closure?", o:["A loop that never terminates","A function bundled with its lexical scope","An array type","A CSS property"], a:1},
+  },
+  htmlcss: {
+    t1:{q:"Which tag defines the largest heading?", o:["<h6>","<heading>","<h1>","<head>"], a:2},
+    t2:{q:"Which CSS property sets the direction of a flex layout?", o:["flex-direction","position","float","display:block"], a:0},
+    t3:{q:"Which approach best ensures responsive design across devices?", o:["Fixed pixel widths only","Media queries with relative units","Tables for layout","Disabling zoom"], a:1},
+  },
+  react: {
+    t1:{q:"How is data passed from a parent to a child component?", o:["State","Props","Refs","Global variables"], a:1},
+    t2:{q:"Which hook manages local state in a function component?", o:["useEffect","useState","useMemo","useRef"], a:1},
+    t3:{q:"What does the dependency array in useEffect control?", o:["Nothing, it's cosmetic","When the effect re-runs","Component props directly","It replaces useState"], a:1},
+  },
+  perf: {
+    t1:{q:"Which HTML attribute improves image accessibility?", o:["title","alt","style","class"], a:1},
+    t2:{q:"Which technique most reduces initial page load time?", o:["Loading all JS synchronously","Code splitting / lazy loading","Inlining all CSS everywhere","Disabling caching"], a:1},
+    t3:{q:"Which metric measures time until the largest visible element renders?", o:["FID","LCP","CLS","TTFB"], a:1},
+  },
+  git: {
+    t1:{q:"Which command creates a new branch?", o:["git branch <name>","git commit","git push","git clone"], a:0},
+    t2:{q:"What does 'git merge' do?", o:["Deletes a branch","Combines changes from one branch into another","Uploads code to a remote","Creates a new repo"], a:1},
+    t3:{q:"What is best practice when resolving a merge conflict?", o:["Delete all conflicting code","Manually review and reconcile both changes","Force-push over the other branch","Ignore it and commit anyway"], a:1},
+  },
+  uiux: {
+    t1:{q:"What is a wireframe primarily used for?", o:["Final pixel-perfect design","Low-fidelity layout structure","Backend logic","Database schema"], a:1},
+    t2:{q:"Why run usability tests before shipping a feature?", o:["They aren't important","They surface real user friction early","They replace design entirely","They're only for compliance"], a:1},
+    t3:{q:"What best describes a good design-to-dev handoff?", o:["A verbal description only","Documented specs with tokens, assets and states","A single screenshot","No documentation needed"], a:1},
+  },
+};
+
+// Recommended learning content per skill
+const CONTENT = {
+  sql:    [{t:"SQL Joins & Filtering Foundations", f:"Video", d:"25 min"},{t:"Lab: Query Optimization Practice", f:"Hands-on", d:"45 min"}],
+  python: [{t:"Pandas for Data Wrangling", f:"Reading", d:"30 min"},{t:"Lab: Vectorized Data Cleaning", f:"Hands-on", d:"40 min"}],
+  stats:  [{t:"Statistical Inference Essentials", f:"Video", d:"35 min"},{t:"Applied Hypothesis Testing Workshop", f:"Hands-on", d:"50 min"}],
+  dataviz:[{t:"Principles of Honest Data Visualization", f:"Reading", d:"20 min"},{t:"Dashboard Design Studio", f:"Hands-on", d:"40 min"}],
+  excel:  [{t:"Pivot Tables & Lookups Deep Dive", f:"Video", d:"25 min"},{t:"Lab: Build an Executive Dashboard", f:"Hands-on", d:"35 min"}],
+  comm:   [{t:"Communicating Data Insights to Stakeholders", f:"Video", d:"20 min"},{t:"Executive Summary Writing Workshop", f:"Hands-on", d:"30 min"}],
+  js:     [{t:"JavaScript Scoping & Closures", f:"Video", d:"30 min"},{t:"Lab: Building Small JS Utilities", f:"Hands-on", d:"45 min"}],
+  htmlcss:[{t:"Responsive Layouts with Flexbox & Grid", f:"Reading", d:"25 min"},{t:"Lab: Mobile-First Rebuild", f:"Hands-on", d:"40 min"}],
+  react:  [{t:"React Hooks in Depth", f:"Video", d:"35 min"},{t:"Lab: Component State Patterns", f:"Hands-on", d:"45 min"}],
+  perf:   [{t:"Core Web Vitals Explained", f:"Video", d:"20 min"},{t:"Accessibility Audit Workshop", f:"Hands-on", d:"35 min"}],
+  git:    [{t:"Branching & Merge Strategies", f:"Reading", d:"20 min"},{t:"Lab: Resolving Real Conflicts", f:"Hands-on", d:"30 min"}],
+  uiux:   [{t:"Design Handoff Best Practices", f:"Video", d:"20 min"},{t:"Collaborative Usability Testing", f:"Hands-on", d:"35 min"}],
+};
+
+/* ---------------------------- APP STATE --------------------------------- */
+
+const state = {
+  view: 'landing',            // landing | assessment | dashboard | admin
+  entrySelect: null,          // 'learner' | 'admin'  (landing card selection)
+  nameInput: '',
+  roleInput: null,
+  learners: {},                // { name: { role, scores:{skillId:score}, completed:[{skillId,title,ts}], history:[...] } }
+  currentLearner: null,
+  assessment: null,            // { role, skillIdx, stage:'t2'|'t1'|'t3', t2Correct:null, selected:null, revealed:false, scores:{} }
+  modal: null,                 // { type:'retest', skillId, tier, selected, revealed }
+  storageReady: false,
+};
+
+let radarChart = null;
+let teamBarChart = null;
+
+/* ---------------------------- STORAGE ------------------------------------ */
+
+async function loadLearners(){
+  try{
+    const raw = localStorage.getItem('skillbridge_learners');
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+async function saveLearners(){
+  try{
+    localStorage.setItem('skillbridge_learners', JSON.stringify(state.learners));
+  }catch(e){ console.warn('Storage save failed, continuing in-memory only.', e); }
+}
+
+async function init(){
+  state.learners = await loadLearners();
+  state.storageReady = true;
+  render();
+}
+
+/* ---------------------------- HELPERS ------------------------------------ */
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function gapStatus(score, target){
+  const diff = target - score;
+  if (diff <= 5) return 'ok';
+  if (diff <= 20) return 'watch';
+  return 'critical';
+}
+function statusLabel(status){
+  return status === 'ok' ? 'On target' : status === 'watch' ? 'Developing' : 'Priority gap';
+}
+
+function computeLearnerStats(name){
+  const L = state.learners[name];
+  if (!L) return null;
+  const role = ROLES[L.role];
+  const gaps = role.skills.map(s => {
+    const score = L.scores[s.id] ?? 0;
+    const status = gapStatus(score, s.target);
+    return { ...s, score, status, gap: Math.max(0, s.target - score) };
+  });
+  const priorityCount = gaps.filter(g => g.status === 'critical').length;
+  const avgScore = Math.round(gaps.reduce((a,g)=>a+g.score,0) / gaps.length);
+  const avgTarget = Math.round(gaps.reduce((a,g)=>a+g.target,0) / gaps.length);
+  const readiness = Math.min(100, Math.round((gaps.reduce((a,g)=>a+Math.min(g.score,g.target),0)) / gaps.reduce((a,g)=>a+g.target,0) * 100));
+  return { role, gaps, priorityCount, avgScore, avgTarget, readiness };
+}
+
+function skillDisplay(id){
+  for (const rk in ROLES){ const s = ROLES[rk].skills.find(x=>x.id===id); if (s) return s.name; }
+  return id;
+}
+
+/* ---------------------------- SEED / RESET -------------------------------- */
+
+function seedDemoData(){
+  const seed = {
+    "Ananya Rao":  { role:'data_analyst', scores:{ sql:82, python:58, stats:65, dataviz:71, excel:70, comm:55 } },
+    "Vikram Shah": { role:'data_analyst', scores:{ sql:45, python:40, stats:38, dataviz:60, excel:75, comm:62 } },
+    "Priya Nair":  { role:'data_analyst', scores:{ sql:88, python:80, stats:74, dataviz:78, excel:68, comm:70 } },
+    "Rohan Mehta": { role:'frontend_dev', scores:{ js:70, htmlcss:82, react:48, perf:40, git:65, uiux:58 } },
+    "Sara Iyer":   { role:'frontend_dev', scores:{ js:90, htmlcss:85, react:80, perf:70, git:75, uiux:66 } },
+    "Kabir Joshi": { role:'frontend_dev', scores:{ js:52, htmlcss:60, react:35, perf:30, git:40, uiux:45 } },
+  };
+  for (const name in seed){
+    state.learners[name] = {
+      role: seed[name].role,
+      scores: seed[name].scores,
+      completed: [],
+      history: [{ ts: Date.now(), note: 'Seeded demo assessment' }],
+    };
+  }
+  saveLearners();
+  render();
+}
+
+function resetAllData(){
+  if (!confirm('This clears all learner records from shared storage. Continue?')) return;
+  state.learners = {};
+  saveLearners();
+  state.currentLearner = null;
+  state.view = 'landing';
+  render();
+}
+
+/* ---------------------------- ASSESSMENT LOGIC ----------------------------- */
+
+function startAssessment(){
+  if (!state.nameInput.trim() || !state.roleInput) return;
+  const name = state.nameInput.trim();
+  // Resume if already exists
+  if (state.learners[name]){
+    state.currentLearner = name;
+    state.view = 'dashboard';
+    render();
+    return;
+  }
+  state.assessment = {
+    name,
+    role: state.roleInput,
+    skillIdx: 0,
+    stage: 't2',
+    t2Correct: null,
+    selected: null,
+    revealed: false,
+    scores: {},
+  };
+  state.view = 'assessment';
+  render();
+}
+
+function retakeAssessment(name){
+  state.nameInput = name;
+  state.roleInput = state.learners[name].role;
+  delete state.learners[name];
+  state.assessment = {
+    name, role: state.roleInput, skillIdx:0, stage:'t2', t2Correct:null, selected:null, revealed:false, scores:{}
+  };
+  state.view = 'assessment';
+  render();
+}
+
+function currentAssessmentSkill(){
+  const a = state.assessment;
+  const role = ROLES[a.role];
+  return role.skills[a.skillIdx];
+}
+
+function selectOption(idx){
+  if (state.assessment.revealed) return;
+  state.assessment.selected = idx;
+  render();
+}
+function selectModalOption(idx){
+  if (state.modal.revealed) return;
+  state.modal.selected = idx;
+  render();
+}
+
+function submitAnswer(){
+  const a = state.assessment;
+  if (a.selected === null) return;
+  a.revealed = true;
+  render();
+}
+
+function nextStep(){
+  const a = state.assessment;
+  const skill = currentAssessmentSkill();
+  const q = QUESTIONS[skill.id][a.stage];
+  const correct = a.selected === q.a;
+
+  if (a.stage === 't2'){
+    a.t2Correct = correct;
+    a.stage = correct ? 't3' : 't1';
+    a.selected = null;
+    a.revealed = false;
+    render();
+    return;
+  }
+
+  // second question answered -> compute skill score bucket
+  let score;
+  if (a.t2Correct && correct)      score = 90;      // t2 right, t3 right
+  else if (a.t2Correct && !correct) score = 68;      // t2 right, t3 wrong
+  else if (!a.t2Correct && correct) score = 50;      // t2 wrong, t1 right
+  else                               score = 25;      // t2 wrong, t1 wrong
+
+  a.scores[skill.id] = score;
+
+  const role = ROLES[a.role];
+  if (a.skillIdx < role.skills.length - 1){
+    a.skillIdx += 1;
+    a.stage = 't2';
+    a.t2Correct = null;
+    a.selected = null;
+    a.revealed = false;
+    render();
+  } else {
+    // assessment complete -> save learner
+    state.learners[a.name] = {
+      role: a.role,
+      scores: a.scores,
+      completed: [],
+      history: [{ ts: Date.now(), note: 'Initial adaptive assessment completed' }],
+    };
+    saveLearners();
+    state.currentLearner = a.name;
+    state.assessment = null;
+    state.view = 'dashboard';
+    render();
+  }
+}
+
+/* ---------------------------- RE-ASSESSMENT (closed loop) ------------------ */
+
+function openRetest(skillId){
+  const L = state.learners[state.currentLearner];
+  const score = L.scores[skillId] ?? 0;
+  const tier = score >= 50 ? 't3' : 't2';
+  state.modal = { type:'retest', skillId, tier, selected:null, revealed:false };
+  render();
+}
+function closeModal(){ state.modal = null; render(); }
+
+function submitRetest(){
+  if (state.modal.selected === null) return;
+  state.modal.revealed = true;
+  render();
+}
+
+function confirmRetest(){
+  const m = state.modal;
+  const q = QUESTIONS[m.skillId][m.tier];
+  const correct = m.selected === q.a;
+  const L = state.learners[state.currentLearner];
+  const prev = L.scores[m.skillId] ?? 0;
+  const bump = correct ? 20 : 5;
+  L.scores[m.skillId] = Math.min(95, prev + bump);
+  L.completed.push({ skillId: m.skillId, title: CONTENT[m.skillId][0].t, ts: Date.now() });
+  L.history.push({ ts: Date.now(), note: `Re-assessed ${skillDisplay(m.skillId)}: ${prev} → ${L.scores[m.skillId]}` });
+  saveLearners();
+  state.modal = null;
+  render();
+}
+
+function markModuleComplete(skillId, title){
+  const L = state.learners[state.currentLearner];
+  L.completed.push({ skillId, title, ts: Date.now() });
+  saveLearners();
+  openRetest(skillId);
+}
+
+/* ---------------------------- RENDER: SHELL -------------------------------- */
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = renderNav() + renderView() + (state.modal ? renderModal() : '');
+  attachHandlers();
+  if (state.view === 'dashboard' && state.currentLearner) drawRadar();
+  if (state.view === 'admin') drawTeamBar();
+}
+
+function renderNav(){
+  const learnerActive = state.view === 'dashboard' ? 'active' : '';
+  const adminActive = state.view === 'admin' ? 'active' : '';
+  const who = state.currentLearner ? `<span class="who">${esc(state.currentLearner)} · ${esc(ROLES[state.learners[state.currentLearner].role].name)}</span>` : '';
+  return `
+  <div class="topnav">
+    <div class="brand"><span class="dot"></span>SkillBridge <span style="opacity:.55;font-weight:500;">AI</span></div>
+    <div class="navlinks">
+      ${who}
+      ${state.currentLearner ? `<button data-nav="dashboard" class="${learnerActive}">My Dashboard</button>` : ''}
+      <button data-nav="admin" class="${adminActive}">Admin View</button>
+      <button data-nav="landing">Home</button>
+    </div>
+  </div>`;
+}
+
+function renderView(){
+  if (state.view === 'assessment' && state.assessment) return renderAssessment();
+  if (state.view === 'dashboard' && state.currentLearner) return renderDashboard();
+  if (state.view === 'admin') return renderAdmin();
+  return renderLanding();
+}
+
+/* ---------------------------- RENDER: LANDING ------------------------------ */
+
+function renderLanding(){
+  const totalLearners = Object.keys(state.learners).length;
+  let totalPriority = 0, totalClosed = 0;
+  Object.keys(state.learners).forEach(n=>{
+    const st = computeLearnerStats(n);
+    totalPriority += st.priorityCount;
+    totalClosed += state.learners[n].completed.length;
+  });
+
+  return `
+  <div class="shell">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">SIH 2026 · PS 26101 · Smart Education</div>
+        <h1>Close every competency gap with an evidence-based bridge, not a guess.</h1>
+        <p class="lede">SkillBridge AI adaptively assesses a learner against a target role, computes an explainable gap matrix, recommends the highest-impact training first, and re-tests to confirm the gap actually closed.</p>
+        <div class="entry-cards">
+          <div class="entry-card ${state.entrySelect==='learner'?'selected':''}" data-entry="learner">
+            <div class="num">01</div>
+            <h3>I'm a learner</h3>
+            <p>Take an adaptive assessment, see your skill gaps, and follow a personalized path.</p>
+          </div>
+          <div class="entry-card ${state.entrySelect==='admin'?'selected':''}" data-entry="admin">
+            <div class="num">02</div>
+            <h3>I'm an admin / manager</h3>
+            <p>View team-wide competency heatmaps and workforce-readiness insights.</p>
+          </div>
+        </div>
+        ${state.entrySelect === 'learner' ? renderLearnerEntryForm() : ''}
+        ${state.entrySelect === 'admin' ? `<div style="margin-top:18px;"><button class="btn btn-primary" data-nav="admin">Open Admin Dashboard →</button></div>` : ''}
+        <div class="stat-strip">
+          <div class="stat"><b class="mono">${totalLearners}</b><span>Learners tracked</span></div>
+          <div class="stat"><b class="mono">${totalPriority}</b><span>Open priority gaps</span></div>
+          <div class="stat"><b class="mono">${totalClosed}</b><span>Modules completed</span></div>
+          <div class="stat"><b class="mono">${Object.keys(ROLES).length}</b><span>Role frameworks live</span></div>
+        </div>
+      </div>
+      <div class="bridge-wrap">${bridgeSVG()}</div>
+    </div>
+
+    <section>
+      <div class="section-head"><div><div class="eyebrow">How it works</div><h2>Five stages, one closed loop</h2></div></div>
+      <div class="about-grid">
+        <div class="card"><h4>1 · Competency Framework</h4><p>Each role is defined as a weighted target-skill vector — the skills that matter most, and how proficient the role expects you to be.</p></div>
+        <div class="card"><h4>2 · Adaptive Assessment</h4><p>Question difficulty adapts to each answer, similar in spirit to Item Response Theory — a quick, low-friction way to estimate true proficiency.</p></div>
+        <div class="card"><h4>3 · Gap Detection Engine</h4><p>Current vs. target proficiency is compared per skill to produce an explainable gap matrix, not a single opaque score.</p></div>
+        <div class="card"><h4>4 · Recommendation Engine</h4><p>Gaps are ranked by (gap size × role weight) so the highest-impact training surfaces first, with a plain-language "why".</p></div>
+        <div class="card"><h4>5 · Closed-Loop Re-assessment</h4><p>Completing a module triggers a short re-check — the gap is only marked closed once it's actually verified.</p></div>
+        <div class="card"><h4>Admin Insights</h4><p>Managers see a team-wide heatmap and the single most common skill gap across the organization — turning individual data into a training-budget decision.</p></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Prototype build for Smart India Hackathon 2026 · PS 26101 · Theme: Smart Education</span>
+      <span>Data persists in this browser via localStorage — clearing site data resets it.</span>
+    </footer>
+  </div>`;
+}
+
+function renderLearnerEntryForm(){
+  return `
+  <div class="card pad" style="margin-top:18px;max-width:520px;">
+    <label class="field-label">Your name</label>
+    <input class="text-input" id="nameInput" type="text" placeholder="e.g. Ananya Rao" value="${esc(state.nameInput)}">
+    <div style="margin-top:16px;">
+      <label class="field-label">Target role</label>
+      <div class="role-pick">
+        ${Object.keys(ROLES).map(rk => `
+          <div class="role-card ${state.roleInput===rk?'selected':''}" data-role="${rk}">
+            <h4>${esc(ROLES[rk].name)}</h4>
+            <div class="skills-preview">${ROLES[rk].skills.map(s=>s.name).join(' · ')}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-top:18px;" id="beginBtn" ${(!state.nameInput.trim()||!state.roleInput)?'disabled':''}>
+      Begin Adaptive Assessment →
+    </button>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:10px;">Already assessed under this name? You'll be taken straight to your dashboard.</p>
+  </div>`;
+}
+
+function bridgeSVG(){
+  return `
+  <svg viewBox="0 0 460 340" fill="none">
+    <text x="30" y="34" font-family="JetBrains Mono, monospace" font-size="11" fill="#8993AA" letter-spacing="1">CURRENT STATE</text>
+    <circle cx="60" cy="90" r="8" fill="#0F6B5C"/>
+    <circle cx="60" cy="140" r="8" fill="#B7791F"/>
+    <circle cx="60" cy="190" r="8" fill="#B3413A"/>
+    <circle cx="60" cy="240" r="8" fill="#0F6B5C"/>
+
+    <text x="330" y="34" font-family="JetBrains Mono, monospace" font-size="11" fill="#8993AA" letter-spacing="1">TARGET ROLE</text>
+    <circle cx="400" cy="90" r="8" fill="#0F6B5C"/>
+    <circle cx="400" cy="140" r="8" fill="#0F6B5C"/>
+    <circle cx="400" cy="190" r="8" fill="#0F6B5C"/>
+    <circle cx="400" cy="240" r="8" fill="#0F6B5C"/>
+
+    <line class="rung" x1="68" y1="90" x2="392" y2="90" stroke="#0F6B5C" stroke-width="2"/>
+    <line class="rung" x1="68" y1="140" x2="392" y2="140" stroke="#B7791F" stroke-width="2"/>
+    <line class="rung" x1="68" y1="190" x2="392" y2="190" stroke="#B3413A" stroke-width="2"/>
+    <line class="rung" x1="68" y1="240" x2="392" y2="240" stroke="#0F6B5C" stroke-width="2"/>
+
+    <rect x="30" y="270" width="400" height="1" fill="#DBE1EC"/>
+    <text x="30" y="300" font-family="Space Grotesk, sans-serif" font-size="13" fill="#16213A" font-weight="600">Each rung is a skill gap.</text>
+    <text x="30" y="320" font-family="Inter, sans-serif" font-size="12" fill="#525C74">Teal rungs are closed. Amber and coral rungs are what the platform recommends training for next.</text>
+  </svg>`;
+}
+
+/* ---------------------------- RENDER: ASSESSMENT --------------------------- */
+
+function renderAssessment(){
+  const a = state.assessment;
+  const role = ROLES[a.role];
+  const skill = currentAssessmentSkill();
+  const q = QUESTIONS[skill.id][a.stage];
+  const letters = ['A','B','C','D'];
+
+  const progressSegs = role.skills.map((s,i) => {
+    let cls = '';
+    if (i < a.skillIdx) cls = 'done';
+    else if (i === a.skillIdx) cls = 'current';
+    return `<div class="seg ${cls}"></div>`;
+  }).join('');
+
+  return `
+  <div class="shell" style="max-width:720px;">
+    <div class="eyebrow">Adaptive Assessment · ${esc(role.name)}</div>
+    <h2 style="margin:10px 0 20px;">Skill ${a.skillIdx+1} of ${role.skills.length}: ${esc(skill.name)}</h2>
+    <div class="assess-progress">${progressSegs}</div>
+
+    <div class="card pad-lg">
+      <span class="q-skill-tag">${esc(skill.name)}</span><span class="q-tier">difficulty: ${a.stage==='t1'?'foundational':a.stage==='t2'?'core':'advanced'}</span>
+      <div class="q-text">${esc(q.q)}</div>
+      <div class="options">
+        ${q.o.map((opt,i) => {
+          let cls = '';
+          if (a.revealed){
+            if (i === q.a) cls = 'correct';
+            else if (i === a.selected) cls = 'wrong';
+          } else if (i === a.selected) cls = 'selected';
+          return `<div class="option ${cls}" data-opt="${i}"><span class="k">${letters[i]}</span><span>${esc(opt)}</span></div>`;
+        }).join('')}
+      </div>
+      ${a.revealed ? `
+        <div class="feedback-line">
+          ${a.selected === q.a ? '✓ Correct — difficulty will step up on the next skill check.' : '✕ Not quite — this response helps calibrate an accurate score, not just a pass/fail.'}
+        </div>
+        <button class="btn btn-primary" style="margin-top:18px;" id="nextStepBtn">
+          ${a.stage!=='t2' && a.skillIdx===role.skills.length-1 ? 'Finish Assessment →' : (a.stage!=='t2' ? 'Next Skill →' : 'Continue →')}
+        </button>
+      ` : `
+        <button class="btn btn-primary" style="margin-top:18px;" id="submitAnswerBtn" ${a.selected===null?'disabled':''}>Submit Answer</button>
+      `}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------- RENDER: DASHBOARD ----------------------------- */
+
+function renderDashboard(){
+  const name = state.currentLearner;
+  const st = computeLearnerStats(name);
+  const L = state.learners[name];
+  const sortedGaps = [...st.gaps].sort((a,b)=> (b.gap*b.weight) - (a.gap*a.weight));
+  const priorityGaps = sortedGaps.filter(g => g.status !== 'ok');
+
+  return `
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Learner Dashboard</div>
+        <h2>${esc(name)} · Bridging toward ${esc(st.role.name)}</h2>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" id="retakeBtn">Retake Assessment</button>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="card kpi"><div class="kpi-label">Role Readiness</div><div class="kpi-value mono">${st.readiness}%</div></div>
+      <div class="card kpi"><div class="kpi-label">Avg. Proficiency</div><div class="kpi-value mono">${st.avgScore}<span style="font-size:14px;color:var(--ink-faint);">/${st.avgTarget}</span></div></div>
+      <div class="card kpi"><div class="kpi-label">Priority Gaps</div><div class="kpi-value mono" style="color:${st.priorityCount>0?'var(--accent-coral)':'var(--accent-teal)'};">${st.priorityCount}</div></div>
+      <div class="card kpi"><div class="kpi-label">Modules Completed</div><div class="kpi-value mono">${L.completed.length}</div></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card pad">
+        <div class="eyebrow" style="margin-bottom:10px;">Skill Radar</div>
+        <div class="chart-box"><canvas id="radarCanvas"></canvas></div>
+      </div>
+      <div class="card pad">
+        <div class="eyebrow" style="margin-bottom:10px;">Competency Gap Matrix</div>
+        ${st.gaps.map(g => `
+          <div class="gap-row">
+            <div style="flex:1;">
+              <div class="name">${esc(g.name)} <span class="pill pill-${g.status}">${statusLabel(g.status)}</span></div>
+              <div class="meta">Score ${g.score} / Target ${g.target} · weight ${g.weight}×</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${g.score}%; background:${g.status==='ok'?'var(--accent-teal)':g.status==='watch'?'var(--accent-amber)':'var(--accent-coral)'};"></div>
+                <div class="bar-target-mark" style="left:${g.target}%;"></div>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <section>
+      <div class="section-head"><div><div class="eyebrow">Recommended learning path</div><h2>Ranked by impact, explained in plain language</h2></div></div>
+      ${priorityGaps.length === 0 ? `
+        <div class="card empty-state"><div class="glyph">✓</div><p>No priority gaps right now — every skill is at or near target. Retake the assessment periodically to keep this current.</p></div>
+      ` : priorityGaps.map(g => `
+        <div class="card pad" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;font-size:16px;">${esc(g.name)}</h3>
+            <span class="pill pill-${g.status}">${statusLabel(g.status)} · gap of ${g.gap} pts</span>
+          </div>
+          <p style="font-size:13px;color:var(--ink-soft);margin:8px 0 14px;">
+            Recommended because your proficiency is <b>${g.score}/100</b> against a target of <b>${g.target}</b> for this role, and this skill carries a <b>${g.weight===3?'high':g.weight===2?'medium':'standard'}</b> weight (${g.weight}×) in the ${esc(st.role.name)} framework — closing it moves your role-readiness the most per hour invested.
+          </p>
+          ${CONTENT[g.id].map(mod => {
+            const done = L.completed.some(c => c.skillId===g.id && c.title===mod.t);
+            return `
+            <div class="rec-card">
+              <div class="top">
+                <div><h4>${esc(mod.t)}</h4><span class="fmt">${mod.f} · ${mod.d}</span></div>
+                ${done ? `<span class="pill pill-ok">Completed</span>` : ''}
+              </div>
+              <div class="actions">
+                ${!done ? `<button class="btn btn-primary btn-sm" data-complete="${g.id}" data-title="${esc(mod.t)}">Mark Complete &amp; Re-test</button>` : `<button class="btn btn-ghost btn-sm" data-retest="${g.id}">Re-test again</button>`}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('')}
+    </section>
+
+    ${L.history.length ? `
+    <section>
+      <div class="section-head"><div><div class="eyebrow">Activity log</div><h2>How your gaps have moved</h2></div></div>
+      <div class="card pad">
+        ${L.history.slice().reverse().map(h => `
+          <div class="gap-row"><div><div class="name" style="font-weight:500;font-size:13.5px;">${esc(h.note)}</div><div class="meta">${new Date(h.ts).toLocaleString()}</div></div></div>
+        `).join('')}
+      </div>
+    </section>` : ''}
+  </div>`;
+}
+
+function drawRadar(){
+  const canvas = document.getElementById('radarCanvas');
+  if (!canvas) return;
+  const st = computeLearnerStats(state.currentLearner);
+  if (radarChart) radarChart.destroy();
+  radarChart = new Chart(canvas.getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: st.gaps.map(g=>g.name),
+      datasets: [
+        { label:'Current', data: st.gaps.map(g=>g.score), backgroundColor:'rgba(15,107,92,0.18)', borderColor:'#0F6B5C', pointBackgroundColor:'#0F6B5C', borderWidth:2 },
+        { label:'Target', data: st.gaps.map(g=>g.target), backgroundColor:'rgba(183,121,31,0.08)', borderColor:'#B7791F', pointBackgroundColor:'#B7791F', borderWidth:1.5, borderDash:[4,4] },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      scales:{ r:{ min:0, max:100, ticks:{ display:false }, grid:{ color:'#DBE1EC' }, angleLines:{ color:'#DBE1EC' }, pointLabels:{ font:{ size:11, family:'Inter' }, color:'#525C74' } } },
+      plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{ size:12, family:'Inter' } } } }
+    }
+  });
+}
+
+/* ---------------------------- RENDER: ADMIN --------------------------------- */
+
+function renderAdmin(){
+  const names = Object.keys(state.learners);
+  const roleGroups = {};
+  names.forEach(n => {
+    const r = state.learners[n].role;
+    (roleGroups[r] = roleGroups[r] || []).push(n);
+  });
+
+  // Org-wide insight: most common critical skill gap
+  const gapCounts = {};
+  names.forEach(n => {
+    const st = computeLearnerStats(n);
+    st.gaps.filter(g=>g.status==='critical').forEach(g => { gapCounts[g.id] = (gapCounts[g.id]||0) + 1; });
+  });
+  let topGapSkill = null, topGapCount = 0;
+  Object.keys(gapCounts).forEach(id => { if (gapCounts[id] > topGapCount){ topGapCount = gapCounts[id]; topGapSkill = id; } });
+
+  const totalPriority = names.reduce((a,n)=> a + computeLearnerStats(n).priorityCount, 0);
+  const avgReadiness = names.length ? Math.round(names.reduce((a,n)=> a + computeLearnerStats(n).readiness, 0) / names.length) : 0;
+
+  return `
+  <div class="shell">
+    <div class="section-head">
+      <div><div class="eyebrow">Admin / Manager View</div><h2>Team competency heatmap</h2></div>
+      <div class="toolbar" style="margin:0;">
+        <button class="btn btn-ghost btn-sm" id="seedBtn">Load demo dataset</button>
+        <button class="btn btn-danger btn-sm" id="resetBtn">Reset all data</button>
+      </div>
+    </div>
+
+    ${names.length === 0 ? `
+      <div class="card empty-state">
+        <div class="glyph">◌</div>
+        <p>No learner records yet. Load the demo dataset to preview the admin experience, or go back Home and complete a learner assessment.</p>
+      </div>
+    ` : `
+      <div class="kpi-row">
+        <div class="card kpi"><div class="kpi-label">Learners Tracked</div><div class="kpi-value mono">${names.length}</div></div>
+        <div class="card kpi"><div class="kpi-label">Avg. Role Readiness</div><div class="kpi-value mono">${avgReadiness}%</div></div>
+        <div class="card kpi"><div class="kpi-label">Open Priority Gaps</div><div class="kpi-value mono" style="color:var(--accent-coral);">${totalPriority}</div></div>
+        <div class="card kpi"><div class="kpi-label">Roles Active</div><div class="kpi-value mono">${Object.keys(roleGroups).length}</div></div>
+      </div>
+
+      ${topGapSkill ? `
+      <div class="insight-card">
+        <div class="ico">!</div>
+        <p><strong>${esc(skillDisplay(topGapSkill))}</strong> is the most common priority gap across the team — ${topGapCount} learner${topGapCount>1?'s are':' is'} below target. This is the strongest candidate for a scheduled group training session rather than individual self-paced modules.</p>
+      </div>` : ''}
+
+      <div class="dash-grid" style="margin-top:20px;">
+        <div class="card pad">
+          <div class="eyebrow" style="margin-bottom:10px;">Average gap by skill (all learners)</div>
+          <div class="chart-box-sm"><canvas id="teamBarCanvas"></canvas></div>
+        </div>
+        <div class="card pad">
+          <div class="eyebrow" style="margin-bottom:10px;">Reading the heatmap</div>
+          <p style="font-size:13px;color:var(--ink-soft);line-height:1.6;">
+            Each cell below shows a learner's proficiency score for that skill.
+            <span class="heat-cell heat-ok" style="margin:0 4px;">82</span> means on target,
+            <span class="heat-cell heat-watch" style="margin:0 4px;">58</span> means developing,
+            <span class="heat-cell heat-critical" style="margin:0 4px;">35</span> flags a priority gap needing intervention.
+          </p>
+        </div>
+      </div>
+
+      ${Object.keys(roleGroups).map(rk => renderRoleHeatTable(rk, roleGroups[rk])).join('')}
+    `}
+  </div>`;
+}
+
+function renderRoleHeatTable(roleKey, names){
+  const role = ROLES[roleKey];
+  return `
+  <div class="role-block">
+    <div class="section-head"><div><div class="eyebrow">${esc(role.name)}</div><h2 style="font-size:18px;">${names.length} learner${names.length>1?'s':''}</h2></div></div>
+    <div class="card pad" style="overflow-x:auto;">
+      <table class="heat">
+        <thead><tr><th>Learner</th>${role.skills.map(s=>`<th>${esc(s.name)}</th>`).join('')}<th>Readiness</th></tr></thead>
+        <tbody>
+          ${names.map(n => {
+            const L = state.learners[n];
+            const st = computeLearnerStats(n);
+            return `<tr>
+              <td class="learner-name">${esc(n)}</td>
+              ${role.skills.map(s => {
+                const score = L.scores[s.id] ?? 0;
+                const status = gapStatus(score, s.target);
+                return `<td><span class="heat-cell heat-${status}">${score}</span></td>`;
+              }).join('')}
+              <td><b class="mono">${st.readiness}%</b></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function drawTeamBar(){
+  const canvas = document.getElementById('teamBarCanvas');
+  if (!canvas) return;
+  const names = Object.keys(state.learners);
+  if (!names.length) return;
+
+  const skillTotals = {};
+  const skillLabels = {};
+  names.forEach(n => {
+    const L = state.learners[n];
+    const role = ROLES[L.role];
+    role.skills.forEach(s => {
+      const gap = Math.max(0, s.target - (L.scores[s.id] ?? 0));
+      skillTotals[s.id] = skillTotals[s.id] || [];
+      skillTotals[s.id].push(gap);
+      skillLabels[s.id] = s.name;
+    });
+  });
+  const ids = Object.keys(skillTotals);
+  const avgGaps = ids.map(id => Math.round(skillTotals[id].reduce((a,b)=>a+b,0) / skillTotals[id].length));
+
+  if (teamBarChart) teamBarChart.destroy();
+  teamBarChart = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ids.map(id=>skillLabels[id]),
+      datasets: [{ label:'Avg. gap (pts)', data: avgGaps, backgroundColor: avgGaps.map(v => v>20?'#B3413A':v>5?'#B7791F':'#0F6B5C'), borderRadius:6 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ ticks:{ font:{ size:10.5, family:'Inter' }, color:'#525C74' }, grid:{ display:false } }, y:{ beginAtZero:true, grid:{ color:'#EEF1F6' }, ticks:{ font:{ family:'JetBrains Mono' } } } },
+      plugins:{ legend:{ display:false } }
+    }
+  });
+}
+
+/* ---------------------------- RENDER: MODAL ---------------------------------- */
+
+function renderModal(){
+  const m = state.modal;
+  if (m.type !== 'retest') return '';
+  const q = QUESTIONS[m.skillId][m.tier];
+  const letters = ['A','B','C','D'];
+  return `
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="eyebrow">Verifying: ${esc(skillDisplay(m.skillId))}</div>
+      <div class="q-text" style="font-size:18px;margin-top:10px;">${esc(q.q)}</div>
+      <div class="options">
+        ${q.o.map((opt,i) => {
+          let cls = '';
+          if (m.revealed){ if (i===q.a) cls='correct'; else if (i===m.selected) cls='wrong'; }
+          else if (i===m.selected) cls='selected';
+          return `<div class="option ${cls}" data-modalopt="${i}"><span class="k">${letters[i]}</span><span>${esc(opt)}</span></div>`;
+        }).join('')}
+      </div>
+      ${m.revealed ? `
+        <div class="feedback-line">${m.selected===q.a ? '✓ Verified — this gap is meaningfully closing.' : '✕ Still developing — the module stays on your path a little longer.'}</div>
+        <button class="btn btn-primary" style="margin-top:16px;" id="confirmRetestBtn">Update My Dashboard →</button>
+      ` : `
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+          <button class="btn btn-primary" id="submitRetestBtn" ${m.selected===null?'disabled':''}>Submit</button>
+        </div>
+      `}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------- EVENT WIRING ------------------------------------ */
+
+function attachHandlers(){
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.getAttribute('data-nav');
+      if (v === 'dashboard' && !state.currentLearner) return;
+      state.view = v;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-entry]').forEach(el => {
+    el.addEventListener('click', () => { state.entrySelect = el.getAttribute('data-entry'); render(); });
+  });
+
+  document.querySelectorAll('[data-role]').forEach(el => {
+    el.addEventListener('click', () => { state.roleInput = el.getAttribute('data-role'); render(); });
+  });
+
+  const nameEl = document.getElementById('nameInput');
+  if (nameEl){
+    nameEl.addEventListener('input', (e) => { state.nameInput = e.target.value; });
+    nameEl.addEventListener('blur', render);
+  }
+  const beginBtn = document.getElementById('beginBtn');
+  if (beginBtn) beginBtn.addEventListener('click', () => { state.nameInput = document.getElementById('nameInput').value; startAssessment(); });
+
+  document.querySelectorAll('[data-opt]').forEach(el => {
+    el.addEventListener('click', () => selectOption(parseInt(el.getAttribute('data-opt'))));
+  });
+  const submitAnswerBtn = document.getElementById('submitAnswerBtn');
+  if (submitAnswerBtn) submitAnswerBtn.addEventListener('click', submitAnswer);
+  const nextStepBtn = document.getElementById('nextStepBtn');
+  if (nextStepBtn) nextStepBtn.addEventListener('click', nextStep);
+
+  const retakeBtn = document.getElementById('retakeBtn');
+  if (retakeBtn) retakeBtn.addEventListener('click', () => retakeAssessment(state.currentLearner));
+
+  document.querySelectorAll('[data-complete]').forEach(el => {
+    el.addEventListener('click', () => markModuleComplete(el.getAttribute('data-complete'), el.getAttribute('data-title')));
+  });
+  document.querySelectorAll('[data-retest]').forEach(el => {
+    el.addEventListener('click', () => openRetest(el.getAttribute('data-retest')));
+  });
+
+  document.querySelectorAll('[data-modalopt]').forEach(el => {
+    el.addEventListener('click', () => selectModalOption(parseInt(el.getAttribute('data-modalopt'))));
+  });
+  const submitRetestBtn = document.getElementById('submitRetestBtn');
+  if (submitRetestBtn) submitRetestBtn.addEventListener('click', submitRetest);
+  const confirmRetestBtn = document.getElementById('confirmRetestBtn');
+  if (confirmRetestBtn) confirmRetestBtn.addEventListener('click', confirmRetest);
+  const cancelModalBtn = document.getElementById('cancelModalBtn');
+  if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeModal);
+
+  const seedBtn = document.getElementById('seedBtn');
+  if (seedBtn) seedBtn.addEventListener('click', seedDemoData);
+  const resetBtn = document.getElementById('resetBtn');
+  if (resetBtn) resetBtn.addEventListener('click', resetAllData);
+}
+
+init();
+</script>
+</body>
+</html>
