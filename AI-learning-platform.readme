@@ -1,0 +1,70 @@
+# SkillBridge AI — Competency Gap & Personalized Learning Platform
+
+SkillBridge AI is a prototype learning platform that identifies the gap between a learner's current skills and the competencies required for a selected role, then recommends learning activities to address the highest-impact gaps.
+
+## Problem
+Learners often find it difficult to identify which skills they need to improve and which learning activity should be prioritised. A list of courses alone does not explain the gap or confirm whether learning has improved proficiency.
+
+## Solution
+The prototype demonstrates an end-to-end competency improvement workflow:
+1. Select a target role and its competency framework.
+2. Complete an adaptive-style skill assessment.
+3. Compare current proficiency with role-specific target proficiency.
+4. Calculate and explain skill gaps.
+5. Prioritise learning recommendations using gap size and skill importance.
+6. Complete a learning module and take a reassessment.
+7. Review progress through learner and manager dashboards.
+
+## Main Features
+- Role-based competency frameworks
+- Adaptive-style assessment and skill-level scoring
+- Skill gap matrix with explainable recommendations
+- Learning module recommendations
+- Reassessment to verify progress
+- Learner dashboard with KPI cards and charts
+- Manager dashboard with team-level competency insights
+
+## Tech Stack
+- HTML5
+- CSS3
+- Vanilla JavaScript
+- Chart.js
+- Browser localStorage
+
+## Run Locally
+This is a static prototype. No build step or backend server is required.
+
+```bash
+git clone https://github.com/Madhanakant/AI-learning-platform.git
+cd AI-learning-platform
+```
+
+Open `index.html` in a browser, or run a local static server:
+
+```bash
+npx serve .
+```
+
+## Project Structure
+```text
+AI-learning-platform/
+├── index.html
+├── .gitignore
+└── AI-learning-platform.readme
+```
+
+## Prototype Limitations
+- Sample roles, question banks and competency data are provided for demonstration.
+- Browser localStorage keeps data in the current browser; it is not shared between users or devices.
+- The assessment logic is an adaptive-style prototype, not a validated psychometric assessment.
+- A production version would need authentication, a backend, a database and validated assessment data.
+
+## Possible Enhancements
+- Backend API and database integration
+- More role-specific competency frameworks
+- Larger validated assessment question bank
+- Learner accounts and secure progress tracking
+- Integration with learning management systems
+
+---
+Developed as a learning-platform prototype.
