@@ -114,8 +114,12 @@
   .entry-card:hover{border-color:var(--accent-teal);transform:translateY(-2px);box-shadow:var(--shadow);}
   .entry-card.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
   .entry-card .num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-teal);}
-  .entry-card h3{margin:8px 0 6px;font-size:17px;}
-  .entry-card p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.5;}
+  .entry-card .title{margin:8px 0 6px;font-size:17px;font-family:'Space Grotesk',sans-serif;font-weight:600;}
+  .entry-card .desc{font-size:13px;color:var(--ink-soft);line-height:1.5;}
+
+  /* Selectable cards are real buttons, for keyboard and screen reader support */
+  .entry-card,.role-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;}
+  .entry-card,.role-card,.option{font:inherit;color:inherit;text-align:left;width:100%;}
 
   /* Bridge signature SVG */
   .bridge-wrap{position:relative;}
@@ -145,10 +149,10 @@
   input.text-input:focus{background:var(--surface);}
   .role-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
   @media(max-width:600px){.role-pick{grid-template-columns:1fr;}}
-  .role-card{border:1.5px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s ease;}
+  .role-card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s ease;}
   .role-card:hover{border-color:var(--ink-faint);}
   .role-card.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
-  .role-card h4{margin:0 0 4px;font-size:15px;}
+  .role-card .title{margin:0 0 4px;font-size:15px;font-weight:700;}
   .role-card .skills-preview{font-size:12px;color:var(--ink-soft);line-height:1.5;}
 
   /* ---------- Assessment ---------- */
@@ -161,9 +165,10 @@
   .q-text{font-size:20px;font-weight:600;margin:14px 0 22px;line-height:1.4;font-family:'Space Grotesk',sans-serif;}
   .options{display:grid;gap:10px;}
   .option{
-    border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;
+    background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;
     display:flex;align-items:center;gap:12px;transition:all .12s ease;
   }
+  .option:disabled{cursor:default;}
   .option:hover{border-color:var(--ink-faint);}
   .option .k{width:24px;height:24px;border-radius:6px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);flex-shrink:0;}
   .option.selected{border-color:var(--accent-teal);background:var(--accent-teal-soft);}
@@ -193,7 +198,9 @@
   .rec-card h4{margin:0;font-size:15px;}
   .rec-card .fmt{font-size:11.5px;font-family:'JetBrains Mono',monospace;color:var(--ink-faint);text-transform:uppercase;}
   .rec-card .why{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.5;padding-top:8px;border-top:1px dashed var(--line);}
-  .rec-card .actions{margin-top:12px;display:flex;gap:8px;}
+  .rec-card .actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;}
+  .rec-card a.btn{text-decoration:none;}
+  .fmt-note{font-size:12.5px;color:var(--ink-faint);margin:10px 0 0;}
 
   .chart-box{position:relative;height:280px;}
   .chart-box-sm{position:relative;height:220px;}
@@ -219,7 +226,7 @@
 
   /* ---------- Modal ---------- */
   .modal-overlay{position:fixed;inset:0;background:rgba(11,18,32,0.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
-  .modal-box{background:var(--surface);border-radius:16px;max-width:560px;width:100%;padding:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,0.4);}
+  .modal-box{background:var(--surface);border-radius:16px;max-width:560px;width:100%;max-height:100%;overflow-y:auto;padding:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,0.4);}
 
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
   .divider{height:1px;background:var(--line);margin:24px 0;}
@@ -245,8 +252,7 @@
      5. Adaptive Delivery     -> learning path + closed-loop re-assessment
      6. Dashboards            -> learner (radar) + admin (heatmap, insights)
 
-   Data persists via the artifact storage API (window.storage) so learner
-   and admin views stay in sync across sessions/devices for the demo.
+   Data persists in this browser's localStorage; it is not shared between devices.
    ========================================================================= */
 
 /* ---------------------------- DOMAIN DATA ------------------------------ */
@@ -342,20 +348,157 @@ const QUESTIONS = {
   },
 };
 
-// Recommended learning content per skill
+// Re-test bank: never used in the first assessment. Format: [question, correct answer, ...wrong answers].
+// Options are shuffled when shown, and a learner is never asked the same re-test question twice.
+const RETEST = {
+  sql: [
+    ["Which clause filters groups after aggregation?","HAVING","WHERE","ORDER BY","LIMIT"],
+    ["What does COUNT(column) ignore?","NULL values","Duplicate values","Zero values","Empty strings"],
+    ["Which keyword removes duplicate rows from a result?","DISTINCT","UNIQUE","SINGLE","DIFFERENT"],
+    ["How do you test whether a value is missing?","col IS NULL","col = NULL","col == NULL","col = ''"],
+    ["What does UNION ALL do that UNION does not?","Keeps duplicate rows","Sorts the result","Joins on a key","Removes NULL rows"],
+    ["Which window function gives tied rows the same rank with no gaps afterwards?","DENSE_RANK()","RANK()","ROW_NUMBER()","NTILE()"],
+  ],
+  python: [
+    ["Which pandas method summarises rows by category?","groupby()","concat()","astype()","rename()"],
+    ["What does df.shape return?","Row and column counts","Column data types","The first five rows","Memory used"],
+    ["Which selects rows by index label?","df.loc","df.iloc","df.dtypes","df.axes"],
+    ["What does df.merge() do?","Joins two DataFrames on keys","Stacks a column into rows","Sorts by several columns","Drops repeated rows"],
+    ["What is len(set([1, 2, 2, 3]))?","3","4","2","1"],
+    ["Which creates a list of squares in one expression?","[x*x for x in nums]","{x*x in nums}","list(x*x) in nums","nums.square()"],
+  ],
+  stats: [
+    ["What is the median of 3, 9, 4, 10, 5?","5","4","6.2","9"],
+    ["What does a correlation of -0.9 indicate?","A strong negative linear relationship","A weak positive relationship","No linear relationship","That one variable causes the other"],
+    ["What happens to standard error as sample size grows?","It decreases","It increases","It stays the same","It becomes negative"],
+    ["A Type I error means:","Rejecting a true null hypothesis","Keeping a false null hypothesis","Using too small a sample","Measuring the wrong variable"],
+    ["Two fair coins are tossed. What is P(two heads)?","0.25","0.5","0.75","0.33"],
+    ["In a right-skewed distribution, the mean is usually:","Greater than the median","Less than the median","Equal to the median","Equal to the mode"],
+  ],
+  dataviz: [
+    ["Which chart shows the relationship between two numeric variables?","Scatter plot","Pie chart","Stacked bar chart","Gauge"],
+    ["Which chart shows the distribution of one numeric variable?","Histogram","Line chart","Treemap","Radar chart"],
+    ["Which palette suits values running from low to high?","Sequential","Categorical","Random","Rainbow"],
+    ["How should you help colour-blind readers?","Add labels or shapes besides colour","Use red and green only","Increase saturation","Remove the legend"],
+    ["Which is usually easiest for comparing 15 categories?","Sorted horizontal bars","A pie chart","A 3D column chart","A donut chart"],
+    ["What is a risk of a dual-axis chart?","It can suggest a false relationship","It cannot show time","It hides all labels","It requires 3D"],
+  ],
+  excel: [
+    ["Which reference stays fixed when a formula is copied?","$A$1","A1","A:1","#A1"],
+    ["Which function adds values meeting one condition?","SUMIF","COUNTIF","SUM","IFERROR"],
+    ["What does COUNTA count?","Non-empty cells","Numeric cells only","Blank cells","Unique values"],
+    ["Which function returns a fallback when a formula errors?","IFERROR","ISBLANK","AND","ROUND"],
+    ["Which feature restricts a cell to a list of choices?","Data Validation","Conditional Formatting","Freeze Panes","Text to Columns"],
+    ["What does XLOOKUP do by default?","Finds an exact match","Finds an approximate match","Sorts the data first","Returns every match"],
+  ],
+  comm: [
+    ["What should you settle before writing a report?","Who will read it and what they decide","Which font to use","How long it can be","How many charts fit"],
+    ["Which sentence is clearest?","Sales fell 8% in March.","A decrease in sales was observed.","Sales saw some downward movement.","It can be noted that sales declined."],
+    ["A finding rests on a small sample. You should:","State the limitation plainly","Leave it out of the report","Present it as certain","Hide it in an appendix"],
+    ["A good chart title usually:","States the main takeaway","Repeats the axis labels","Names the software used","Is left blank"],
+    ["A stakeholder asks for something unclear. First you:","Ask what decision it will support","Build every possible chart","Wait for them to follow up","Send the raw data"],
+    ["A useful meeting follow-up lists:","Decisions, owners and dates","Every sentence spoken","Only who attended","Your private opinions"],
+  ],
+  js: [
+    ["What does typeof null return?",'"object"','"null"','"undefined"','"number"'],
+    ["Which array method returns a new array of transformed items?","map()","forEach()","push()","splice()"],
+    ["What does const prevent?","Reassigning the variable","Changing object properties","Reading the variable early","Using it in a loop"],
+    ["What does await do inside an async function?","Pauses that function until the promise settles","Blocks the whole browser","Cancels the promise","Runs code on another computer"],
+    ["Which value is falsy?","0",'"0"',"[]","{}"],
+    ["When does a setTimeout callback with 0 ms run?","After the current code finishes","Immediately, mid-statement","Before promise callbacks","Only after a page reload"],
+  ],
+  htmlcss: [
+    ["With box-sizing: border-box, width includes:","Content, padding and border","Content only","Content and margin","Margin and border"],
+    ["Which unit is relative to the root font size?","rem","px","pt","cm"],
+    ["Which selector has the highest specificity?","#main","div p",".card","article"],
+    ["Which creates two equal grid columns?","grid-template-columns: 1fr 1fr","grid-columns: 2","flex-columns: 2","display: two-column"],
+    ["Which element should a clickable action use?","<button>","<div>","<span>","<b>"],
+    ["What does the viewport meta tag affect?","Layout width on mobile devices","Search ranking keywords","Server caching","Font downloads"],
+  ],
+  react: [
+    ["Why give list items a key?","So React can match items between renders","To style each item","To encrypt the data","To sort the list"],
+    ["How should you update an array in state?","Create a new array","Call push() on it","Edit an index directly","Reassign the state variable"],
+    ["What is a controlled input?","One whose value comes from state","One that is disabled","One inside a form tag","One read only through the DOM"],
+    ["Where is a value computed from props best calculated?","During rendering","In an effect that sets state","In a global variable","In a timeout"],
+    ["What does a useEffect cleanup function do?","Undoes the previous effect","Deletes the component","Clears all state","Removes props"],
+    ["Which is a rule of hooks?","Call them at the top level","Call them inside loops","Call them in event handlers","Call them conditionally"],
+  ],
+  perf: [
+    ["Which metric measures unexpected layout movement?","CLS","LCP","INP","TTFB"],
+    ["Which metric measures responsiveness to interactions?","INP","LCP","CLS","FCP"],
+    ["How do you stop images shifting the layout as they load?","Set width and height","Add a title attribute","Use larger files","Load them twice"],
+    ["Which attribute defers loading an off-screen image?",'loading="lazy"','defer="image"','async="true"','preload="none"'],
+    ["How should a form field be named for screen readers?","With an associated label","With placeholder text only","With colour coding","With a nearby image"],
+    ["What must keyboard users always be able to see?","Which element has focus","The page source","The mouse pointer","The server status"],
+  ],
+  git: [
+    ["Which command shows staged and unstaged files?","git status","git log","git remote","git tag"],
+    ["What does git add do?","Stages changes for the next commit","Uploads commits","Creates a branch","Deletes history"],
+    ["Which downloads remote commits without merging them?","git fetch","git pull","git push","git reset"],
+    ["How do you safely undo a commit already shared?","git revert","git reset --hard","git push --force","Delete the repository"],
+    ["What does git stash do?","Sets aside uncommitted changes","Deletes untracked branches","Publishes a release","Squashes all commits"],
+    ["Which command switches to an existing branch?","git switch <name>","git init <name>","git move <name>","git fork <name>"],
+  ],
+  uiux: [
+    ["In a usability test, participants should:","Attempt realistic tasks","Read the design spec","Approve the colour palette","Watch a demo only"],
+    ["Which question is least leading?","What would you do next?","Is this button easy to find?","You like this layout, right?","Would you click the blue button?"],
+    ["Which states should a handoff cover?","Loading, empty, error and success","Success only","Desktop hover only","The final screenshot only"],
+    ["What is a design token?","A named, reusable design value","A login credential","A user research reward","A prototype link"],
+    ["When is a low-fidelity prototype most useful?","Early, while ideas are cheap to change","After release","Only during QA","Once code is frozen"],
+    ["A design is hard to build as drawn. Best step:","Discuss trade-offs with the designer","Change it silently","Skip the feature","Ship it broken"],
+  ],
+};
+
+// Recommended learning resources per skill (external, free to read)
 const CONTENT = {
-  sql:    [{t:"SQL Joins & Filtering Foundations", f:"Video", d:"25 min"},{t:"Lab: Query Optimization Practice", f:"Hands-on", d:"45 min"}],
-  python: [{t:"Pandas for Data Wrangling", f:"Reading", d:"30 min"},{t:"Lab: Vectorized Data Cleaning", f:"Hands-on", d:"40 min"}],
-  stats:  [{t:"Statistical Inference Essentials", f:"Video", d:"35 min"},{t:"Applied Hypothesis Testing Workshop", f:"Hands-on", d:"50 min"}],
-  dataviz:[{t:"Principles of Honest Data Visualization", f:"Reading", d:"20 min"},{t:"Dashboard Design Studio", f:"Hands-on", d:"40 min"}],
-  excel:  [{t:"Pivot Tables & Lookups Deep Dive", f:"Video", d:"25 min"},{t:"Lab: Build an Executive Dashboard", f:"Hands-on", d:"35 min"}],
-  comm:   [{t:"Communicating Data Insights to Stakeholders", f:"Video", d:"20 min"},{t:"Executive Summary Writing Workshop", f:"Hands-on", d:"30 min"}],
-  js:     [{t:"JavaScript Scoping & Closures", f:"Video", d:"30 min"},{t:"Lab: Building Small JS Utilities", f:"Hands-on", d:"45 min"}],
-  htmlcss:[{t:"Responsive Layouts with Flexbox & Grid", f:"Reading", d:"25 min"},{t:"Lab: Mobile-First Rebuild", f:"Hands-on", d:"40 min"}],
-  react:  [{t:"React Hooks in Depth", f:"Video", d:"35 min"},{t:"Lab: Component State Patterns", f:"Hands-on", d:"45 min"}],
-  perf:   [{t:"Core Web Vitals Explained", f:"Video", d:"20 min"},{t:"Accessibility Audit Workshop", f:"Hands-on", d:"35 min"}],
-  git:    [{t:"Branching & Merge Strategies", f:"Reading", d:"20 min"},{t:"Lab: Resolving Real Conflicts", f:"Hands-on", d:"30 min"}],
-  uiux:   [{t:"Design Handoff Best Practices", f:"Video", d:"20 min"},{t:"Collaborative Usability Testing", f:"Hands-on", d:"35 min"}],
+  sql: [
+    {t:"Queries with JOINs", f:"SQLBolt · Interactive", url:"https://sqlbolt.com/lesson/select_queries_with_joins"},
+    {t:"The JOIN operation", f:"SQLZoo · Hands-on", url:"https://sqlzoo.net/wiki/The_JOIN_operation"},
+  ],
+  python: [
+    {t:"pandas community tutorials", f:"pandas docs · Reading", url:"https://pandas.pydata.org/docs/getting_started/tutorials.html"},
+    {t:"pandas for Data Science", f:"Real Python · Reading", url:"https://realpython.com/pandas-tutorial/"},
+  ],
+  stats: [
+    {t:"Statistics and Probability", f:"Khan Academy · Course", url:"https://www.khanacademy.org/math/statistics-probability"},
+    {t:"OpenIntro Statistics", f:"OpenIntro · Free book", url:"https://www.openintro.org/book/os/"},
+  ],
+  dataviz: [
+    {t:"Fundamentals of Data Visualization", f:"Claus Wilke · Free book", url:"https://clauswilke.com/dataviz/"},
+    {t:"From Data to Viz", f:"Chart chooser · Reference", url:"https://www.data-to-viz.com/"},
+  ],
+  excel: [
+    {t:"Create a PivotTable", f:"Microsoft Support · Guide", url:"https://support.microsoft.com/office/18fb0032-b01a-4c99-9a5f-7ab09edde05a"},
+    {t:"XLOOKUP function", f:"Microsoft Support · Guide", url:"https://support.microsoft.com/excel/functions/xlookup-function"},
+  ],
+  comm: [
+    {t:"Plain language guide", f:"Digital.gov · Reading", url:"https://digital.gov/guides/plain-language"},
+    {t:"Technical Writing One", f:"Google Developers · Course", url:"https://developers.google.com/tech-writing/one"},
+  ],
+  js: [
+    {t:"Closures", f:"MDN · Reading", url:"https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures"},
+    {t:"Variable scope, closure", f:"javascript.info · Hands-on", url:"https://javascript.info/closure"},
+  ],
+  htmlcss: [
+    {t:"Flexbox", f:"web.dev · Course", url:"https://web.dev/learn/css/flexbox"},
+    {t:"Responsive web design basics", f:"web.dev · Reading", url:"https://web.dev/responsive-web-design-basics"},
+  ],
+  react: [
+    {t:"State: A Component's Memory", f:"react.dev · Reading", url:"https://react.dev/learn/state-a-components-memory"},
+    {t:"Synchronizing with Effects", f:"react.dev · Reading", url:"https://react.dev/learn/synchronizing-with-effects"},
+  ],
+  perf: [
+    {t:"Core Web Vitals", f:"web.dev · Reading", url:"https://web.dev/articles/learn-core-web-vitals"},
+    {t:"Learn Accessibility", f:"web.dev · Course", url:"https://web.dev/learn/accessibility"},
+  ],
+  git: [
+    {t:"Basic Branching and Merging", f:"Pro Git · Free book", url:"https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging"},
+    {t:"Learn Git Branching", f:"Interactive · Hands-on", url:"https://learngitbranching.js.org/"},
+  ],
+  uiux: [
+    {t:"Usability Testing 101", f:"Nielsen Norman Group · Reading", url:"https://www.nngroup.com/articles/usability-testing-101/"},
+    {t:"Design Handoffs", f:"IxDF · Reading", url:"https://ixdf.org/literature/topics/design-handoff"},
+  ],
 };
 
 /* ---------------------------- APP STATE --------------------------------- */
@@ -380,8 +523,9 @@ let teamBarChart = null;
 async function loadLearners(){
   try{
     const raw = localStorage.getItem('skillbridge_learners');
-    return raw ? JSON.parse(raw) : {};
-  }catch(e){ return {}; }
+    // No prototype, so names like "constructor" are ordinary keys.
+    return Object.assign(Object.create(null), raw ? JSON.parse(raw) : {});
+  }catch(e){ return Object.create(null); }
 }
 async function saveLearners(){
   try{
@@ -398,6 +542,23 @@ async function init(){
 /* ---------------------------- HELPERS ------------------------------------ */
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function hasLearner(name){ return Object.hasOwn(state.learners, name); }
+
+function shuffle(items){
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+const optionOrder = () => shuffle([0,1,2,3]);
+
+function unseenRetests(learner, skillId){
+  const seen = learner.seen?.[skillId] ?? [];
+  return RETEST[skillId].map((_, i) => i).filter(i => !seen.includes(i));
+}
 
 function gapStatus(score, target){
   const diff = target - score;
@@ -455,9 +616,10 @@ function seedDemoData(){
 
 function resetAllData(){
   if (!confirm('This clears all learner records from shared storage. Continue?')) return;
-  state.learners = {};
+  state.learners = Object.create(null);
   saveLearners();
   state.currentLearner = null;
+  state.assessment = null;
   state.view = 'landing';
   render();
 }
@@ -468,7 +630,7 @@ function startAssessment(){
   if (!state.nameInput.trim() || !state.roleInput) return;
   const name = state.nameInput.trim();
   // Resume if already exists
-  if (state.learners[name]){
+  if (hasLearner(name)){
     state.currentLearner = name;
     state.view = 'dashboard';
     render();
@@ -479,6 +641,7 @@ function startAssessment(){
     role: state.roleInput,
     skillIdx: 0,
     stage: 't2',
+    order: optionOrder(),
     t2Correct: null,
     selected: null,
     revealed: false,
@@ -491,9 +654,9 @@ function startAssessment(){
 function retakeAssessment(name){
   state.nameInput = name;
   state.roleInput = state.learners[name].role;
-  delete state.learners[name];
+  // The existing record stays until the new assessment is finished.
   state.assessment = {
-    name, role: state.roleInput, skillIdx:0, stage:'t2', t2Correct:null, selected:null, revealed:false, scores:{}
+    name, role: state.roleInput, skillIdx:0, stage:'t2', order: optionOrder(), t2Correct:null, selected:null, revealed:false, scores:{}
   };
   state.view = 'assessment';
   render();
@@ -532,6 +695,7 @@ function nextStep(){
   if (a.stage === 't2'){
     a.t2Correct = correct;
     a.stage = correct ? 't3' : 't1';
+    a.order = optionOrder();
     a.selected = null;
     a.revealed = false;
     render();
@@ -551,17 +715,20 @@ function nextStep(){
   if (a.skillIdx < role.skills.length - 1){
     a.skillIdx += 1;
     a.stage = 't2';
+    a.order = optionOrder();
     a.t2Correct = null;
     a.selected = null;
     a.revealed = false;
     render();
   } else {
     // assessment complete -> save learner
+    const previous = hasLearner(a.name) ? state.learners[a.name] : null;
     state.learners[a.name] = {
       role: a.role,
       scores: a.scores,
-      completed: [],
-      history: [{ ts: Date.now(), note: 'Initial adaptive assessment completed' }],
+      completed: previous?.completed ?? [],
+      seen: previous?.seen ?? {},
+      history: [...(previous?.history ?? []), { ts: Date.now(), note: previous ? 'Assessment retaken' : 'Initial adaptive assessment completed' }],
     };
     saveLearners();
     state.currentLearner = a.name;
@@ -573,51 +740,90 @@ function nextStep(){
 
 /* ---------------------------- RE-ASSESSMENT (closed loop) ------------------ */
 
-function openRetest(skillId){
-  const L = state.learners[state.currentLearner];
-  const score = L.scores[skillId] ?? 0;
-  const tier = score >= 50 ? 't3' : 't2';
-  state.modal = { type:'retest', skillId, tier, selected:null, revealed:false };
-  render();
-}
-function closeModal(){ state.modal = null; render(); }
+const RETEST_SIZE = 2;   // both must be correct
+const RETEST_GAIN = 20;  // a failed re-test never changes the score
 
-function submitRetest(){
-  if (state.modal.selected === null) return;
-  state.modal.revealed = true;
-  render();
-}
-
-function confirmRetest(){
-  const m = state.modal;
-  const q = QUESTIONS[m.skillId][m.tier];
-  const correct = m.selected === q.a;
+function openRetest(skillId, title){
   const L = state.learners[state.currentLearner];
-  const prev = L.scores[m.skillId] ?? 0;
-  const bump = correct ? 20 : 5;
-  L.scores[m.skillId] = Math.min(95, prev + bump);
-  L.completed.push({ skillId: m.skillId, title: CONTENT[m.skillId][0].t, ts: Date.now() });
-  L.history.push({ ts: Date.now(), note: `Re-assessed ${skillDisplay(m.skillId)}: ${prev} → ${L.scores[m.skillId]}` });
+  const unseen = unseenRetests(L, skillId);
+  if (unseen.length < RETEST_SIZE) return;
+  const picked = shuffle(unseen).slice(0, RETEST_SIZE);
+  // Marked as seen on opening, so cancelling cannot be used to preview questions.
+  L.seen = L.seen || {};
+  L.seen[skillId] = [...(L.seen[skillId] ?? []), ...picked];
   saveLearners();
+  state.modal = { type:'retest', skillId, title, picked, order: optionOrder(), idx:0, correct:0, selected:null, revealed:false, returnFocus: focusKey(document.activeElement) };
+  render();
+}
+function closeModal(){
+  const back = state.modal.returnFocus;
   state.modal = null;
   render();
+  if (back) document.querySelector(back)?.focus();
 }
 
-function markModuleComplete(skillId, title){
+function submitRetest(){
+  const m = state.modal;
+  if (m.selected === null || m.revealed) return;
+  m.revealed = true;
+  if (m.selected === 0) m.correct += 1;   // index 0 is the correct answer in RETEST
+  if (m.idx === RETEST_SIZE - 1) recordRetest();
+  render();
+}
+
+function recordRetest(){
+  const m = state.modal;
   const L = state.learners[state.currentLearner];
-  L.completed.push({ skillId, title, ts: Date.now() });
+  const prev = L.scores[m.skillId] ?? 0;
+  const passed = m.correct === RETEST_SIZE;
+  if (passed){
+    L.scores[m.skillId] = Math.min(95, prev + RETEST_GAIN);
+    if (!L.completed.some(c => c.skillId===m.skillId && c.title===m.title)){
+      L.completed.push({ skillId: m.skillId, title: m.title, ts: Date.now() });
+    }
+  }
+  L.history.push({ ts: Date.now(), note: passed
+    ? `Passed re-test for ${skillDisplay(m.skillId)}: ${prev} → ${L.scores[m.skillId]}`
+    : `Re-test for ${skillDisplay(m.skillId)} not passed (${m.correct}/${RETEST_SIZE}): score stays ${prev}` });
   saveLearners();
-  openRetest(skillId);
+}
+
+function nextRetestQuestion(){
+  const m = state.modal;
+  m.idx += 1;
+  m.order = optionOrder();
+  m.selected = null;
+  m.revealed = false;
+  render();
 }
 
 /* ---------------------------- RENDER: SHELL -------------------------------- */
 
 function render(){
   const app = document.getElementById('app');
+  const previousFocus = focusKey(document.activeElement);
   app.innerHTML = renderNav() + renderView() + (state.modal ? renderModal() : '');
   attachHandlers();
+  if (state.modal) app.querySelectorAll('.topnav, .shell').forEach(el => el.inert = true);
+  restoreFocus(previousFocus);
   if (state.view === 'dashboard' && state.currentLearner) drawRadar();
   if (state.view === 'admin') drawTeamBar();
+}
+
+// Re-rendering replaces the DOM, so remember which control had keyboard focus.
+function focusKey(el){
+  if (!el || el === document.body) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const attrs = ['data-nav','data-entry','data-role','data-opt','data-modalopt','data-retest','data-title']
+    .filter(a => el.hasAttribute(a))
+    .map(a => `[${a}="${CSS.escape(el.getAttribute(a))}"]`);
+  return attrs.length ? attrs.join('') : null;
+}
+function restoreFocus(key){
+  if (!key) return;
+  const scope = document.querySelector('.modal-box') ?? document.getElementById('app');
+  const same = scope.querySelector(key);
+  (same && !same.disabled ? same : scope.querySelector('[data-autofocus]'))?.focus();
 }
 
 function renderNav(){
@@ -662,16 +868,16 @@ function renderLanding(){
         <h1>Close every competency gap with an evidence-based bridge, not a guess.</h1>
         <p class="lede">SkillBridge AI adaptively assesses a learner against a target role, computes an explainable gap matrix, recommends the highest-impact training first, and re-tests to confirm the gap actually closed.</p>
         <div class="entry-cards">
-          <div class="entry-card ${state.entrySelect==='learner'?'selected':''}" data-entry="learner">
-            <div class="num">01</div>
-            <h3>I'm a learner</h3>
-            <p>Take an adaptive assessment, see your skill gaps, and follow a personalized path.</p>
-          </div>
-          <div class="entry-card ${state.entrySelect==='admin'?'selected':''}" data-entry="admin">
-            <div class="num">02</div>
-            <h3>I'm an admin / manager</h3>
-            <p>View team-wide competency heatmaps and workforce-readiness insights.</p>
-          </div>
+          <button type="button" class="entry-card ${state.entrySelect==='learner'?'selected':''}" data-entry="learner" aria-pressed="${state.entrySelect==='learner'}">
+            <span class="num">01</span>
+            <span class="title">I'm a learner</span>
+            <span class="desc">Take an adaptive assessment, see your skill gaps, and follow a personalized path.</span>
+          </button>
+          <button type="button" class="entry-card ${state.entrySelect==='admin'?'selected':''}" data-entry="admin" aria-pressed="${state.entrySelect==='admin'}">
+            <span class="num">02</span>
+            <span class="title">I'm an admin / manager</span>
+            <span class="desc">View team-wide competency heatmaps and workforce-readiness insights.</span>
+          </button>
         </div>
         ${state.entrySelect === 'learner' ? renderLearnerEntryForm() : ''}
         ${state.entrySelect === 'admin' ? `<div style="margin-top:18px;"><button class="btn btn-primary" data-nav="admin">Open Admin Dashboard →</button></div>` : ''}
@@ -707,16 +913,16 @@ function renderLanding(){
 function renderLearnerEntryForm(){
   return `
   <div class="card pad" style="margin-top:18px;max-width:520px;">
-    <label class="field-label">Your name</label>
+    <label class="field-label" for="nameInput">Your name</label>
     <input class="text-input" id="nameInput" type="text" placeholder="e.g. Ananya Rao" value="${esc(state.nameInput)}">
     <div style="margin-top:16px;">
       <label class="field-label">Target role</label>
       <div class="role-pick">
         ${Object.keys(ROLES).map(rk => `
-          <div class="role-card ${state.roleInput===rk?'selected':''}" data-role="${rk}">
-            <h4>${esc(ROLES[rk].name)}</h4>
-            <div class="skills-preview">${ROLES[rk].skills.map(s=>s.name).join(' · ')}</div>
-          </div>`).join('')}
+          <button type="button" class="role-card ${state.roleInput===rk?'selected':''}" data-role="${rk}" aria-pressed="${state.roleInput===rk}">
+            <span class="title">${esc(ROLES[rk].name)}</span>
+            <span class="skills-preview">${ROLES[rk].skills.map(s=>esc(s.name)).join(' · ')}</span>
+          </button>`).join('')}
       </div>
     </div>
     <button class="btn btn-primary btn-block" style="margin-top:18px;" id="beginBtn" ${(!state.nameInput.trim()||!state.roleInput)?'disabled':''}>
@@ -776,22 +982,22 @@ function renderAssessment(){
 
     <div class="card pad-lg">
       <span class="q-skill-tag">${esc(skill.name)}</span><span class="q-tier">difficulty: ${a.stage==='t1'?'foundational':a.stage==='t2'?'core':'advanced'}</span>
-      <div class="q-text">${esc(q.q)}</div>
+      <div class="q-text" tabindex="-1" data-autofocus>${esc(q.q)}</div>
       <div class="options">
-        ${q.o.map((opt,i) => {
+        ${a.order.map((i, pos) => {
           let cls = '';
           if (a.revealed){
             if (i === q.a) cls = 'correct';
             else if (i === a.selected) cls = 'wrong';
           } else if (i === a.selected) cls = 'selected';
-          return `<div class="option ${cls}" data-opt="${i}"><span class="k">${letters[i]}</span><span>${esc(opt)}</span></div>`;
+          return `<button type="button" class="option ${cls}" data-opt="${i}" aria-pressed="${i === a.selected}" ${a.revealed?'disabled':''}><span class="k">${letters[pos]}</span><span>${esc(q.o[i])}</span></button>`;
         }).join('')}
       </div>
       ${a.revealed ? `
         <div class="feedback-line">
           ${a.selected === q.a ? '✓ Correct — difficulty will step up on the next skill check.' : '✕ Not quite — this response helps calibrate an accurate score, not just a pass/fail.'}
         </div>
-        <button class="btn btn-primary" style="margin-top:18px;" id="nextStepBtn">
+        <button class="btn btn-primary" style="margin-top:18px;" id="nextStepBtn" data-autofocus>
           ${a.stage!=='t2' && a.skillIdx===role.skills.length-1 ? 'Finish Assessment →' : (a.stage!=='t2' ? 'Next Skill →' : 'Continue →')}
         </button>
       ` : `
@@ -861,21 +1067,24 @@ function renderDashboard(){
             <span class="pill pill-${g.status}">${statusLabel(g.status)} · gap of ${g.gap} pts</span>
           </div>
           <p style="font-size:13px;color:var(--ink-soft);margin:8px 0 14px;">
-            Recommended because your proficiency is <b>${g.score}/100</b> against a target of <b>${g.target}</b> for this role, and this skill carries a <b>${g.weight===3?'high':g.weight===2?'medium':'standard'}</b> weight (${g.weight}×) in the ${esc(st.role.name)} framework — closing it moves your role-readiness the most per hour invested.
+            Recommended because your proficiency is <b>${g.score}/100</b> against a target of <b>${g.target}</b> for this role, and this skill carries a <b>${g.weight===3?'high':g.weight===2?'medium':'standard'}</b> weight (${g.weight}×) in the ${esc(st.role.name)} framework — skills are ranked by gap size × weight.
           </p>
           ${CONTENT[g.id].map(mod => {
             const done = L.completed.some(c => c.skillId===g.id && c.title===mod.t);
+            const canRetest = unseenRetests(L, g.id).length >= RETEST_SIZE;
             return `
             <div class="rec-card">
               <div class="top">
-                <div><h4>${esc(mod.t)}</h4><span class="fmt">${mod.f} · ${mod.d}</span></div>
+                <div><h4>${esc(mod.t)}</h4><span class="fmt">${esc(mod.f)}</span></div>
                 ${done ? `<span class="pill pill-ok">Completed</span>` : ''}
               </div>
               <div class="actions">
-                ${!done ? `<button class="btn btn-primary btn-sm" data-complete="${g.id}" data-title="${esc(mod.t)}">Mark Complete &amp; Re-test</button>` : `<button class="btn btn-ghost btn-sm" data-retest="${g.id}">Re-test again</button>`}
+                <a class="btn btn-ghost btn-sm" href="${esc(mod.url)}" target="_blank" rel="noopener">Open resource ↗</a>
+                ${canRetest ? `<button class="btn btn-primary btn-sm" data-retest="${g.id}" data-title="${esc(mod.t)}">${done ? 'Re-test again' : 'I studied this: re-test'}</button>` : ''}
               </div>
             </div>`;
           }).join('')}
+          ${unseenRetests(L, g.id).length >= RETEST_SIZE ? '' : `<p class="fmt-note">You have used every re-test question for this skill.</p>`}
         </div>
       `).join('')}
     </section>
@@ -1055,26 +1264,29 @@ function drawTeamBar(){
 function renderModal(){
   const m = state.modal;
   if (m.type !== 'retest') return '';
-  const q = QUESTIONS[m.skillId][m.tier];
+  const [question, ...options] = RETEST[m.skillId][m.picked[m.idx]];
   const letters = ['A','B','C','D'];
+  const last = m.idx === RETEST_SIZE - 1;
+  const passed = m.correct === RETEST_SIZE;
   return `
   <div class="modal-overlay" id="modalOverlay">
-    <div class="modal-box">
-      <div class="eyebrow">Verifying: ${esc(skillDisplay(m.skillId))}</div>
-      <div class="q-text" style="font-size:18px;margin-top:10px;">${esc(q.q)}</div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="retestTitle">
+      <div class="eyebrow" id="retestTitle">Verifying: ${esc(skillDisplay(m.skillId))} · ${m.idx+1} of ${RETEST_SIZE}</div>
+      <div class="q-text" style="font-size:18px;margin-top:10px;" tabindex="-1" data-autofocus>${esc(question)}</div>
       <div class="options">
-        ${q.o.map((opt,i) => {
+        ${m.order.map((i, pos) => {
           let cls = '';
-          if (m.revealed){ if (i===q.a) cls='correct'; else if (i===m.selected) cls='wrong'; }
+          if (m.revealed){ if (i===0) cls='correct'; else if (i===m.selected) cls='wrong'; }
           else if (i===m.selected) cls='selected';
-          return `<div class="option ${cls}" data-modalopt="${i}"><span class="k">${letters[i]}</span><span>${esc(opt)}</span></div>`;
+          return `<button type="button" class="option ${cls}" data-modalopt="${i}" aria-pressed="${i===m.selected}" ${m.revealed?'disabled':''}><span class="k">${letters[pos]}</span><span>${esc(options[i])}</span></button>`;
         }).join('')}
       </div>
       ${m.revealed ? `
-        <div class="feedback-line">${m.selected===q.a ? '✓ Verified — this gap is meaningfully closing.' : '✕ Still developing — the module stays on your path a little longer.'}</div>
-        <button class="btn btn-primary" style="margin-top:16px;" id="confirmRetestBtn">Update My Dashboard →</button>
+        <div class="feedback-line" role="status">${m.selected===0 ? '✓ Correct.' : '✕ Not quite.'} ${last ? (passed ? 'Re-test passed, your score has gone up.' : 'Re-test not passed, your score is unchanged.') : ''}</div>
+        <button class="btn btn-primary" style="margin-top:16px;" id="${last?'closeRetestBtn':'nextRetestBtn'}" data-autofocus>${last?'Back to Dashboard →':'Next Question →'}</button>
       ` : `
-        <div style="display:flex;gap:10px;margin-top:18px;">
+        <p class="fmt-note">Answer both correctly to raise your score. These questions won't be asked again.</p>
+        <div style="display:flex;gap:10px;margin-top:12px;">
           <button class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
           <button class="btn btn-primary" id="submitRetestBtn" ${m.selected===null?'disabled':''}>Submit</button>
         </div>
@@ -1105,8 +1317,11 @@ function attachHandlers(){
 
   const nameEl = document.getElementById('nameInput');
   if (nameEl){
-    nameEl.addEventListener('input', (e) => { state.nameInput = e.target.value; });
-    nameEl.addEventListener('blur', render);
+    nameEl.addEventListener('input', (e) => {
+      state.nameInput = e.target.value;
+      // Update the button in place: re-rendering here would swallow the next click.
+      document.getElementById('beginBtn').disabled = !state.nameInput.trim() || !state.roleInput;
+    });
   }
   const beginBtn = document.getElementById('beginBtn');
   if (beginBtn) beginBtn.addEventListener('click', () => { state.nameInput = document.getElementById('nameInput').value; startAssessment(); });
@@ -1122,11 +1337,8 @@ function attachHandlers(){
   const retakeBtn = document.getElementById('retakeBtn');
   if (retakeBtn) retakeBtn.addEventListener('click', () => retakeAssessment(state.currentLearner));
 
-  document.querySelectorAll('[data-complete]').forEach(el => {
-    el.addEventListener('click', () => markModuleComplete(el.getAttribute('data-complete'), el.getAttribute('data-title')));
-  });
   document.querySelectorAll('[data-retest]').forEach(el => {
-    el.addEventListener('click', () => openRetest(el.getAttribute('data-retest')));
+    el.addEventListener('click', () => openRetest(el.getAttribute('data-retest'), el.getAttribute('data-title')));
   });
 
   document.querySelectorAll('[data-modalopt]').forEach(el => {
@@ -1134,8 +1346,10 @@ function attachHandlers(){
   });
   const submitRetestBtn = document.getElementById('submitRetestBtn');
   if (submitRetestBtn) submitRetestBtn.addEventListener('click', submitRetest);
-  const confirmRetestBtn = document.getElementById('confirmRetestBtn');
-  if (confirmRetestBtn) confirmRetestBtn.addEventListener('click', confirmRetest);
+  const nextRetestBtn = document.getElementById('nextRetestBtn');
+  if (nextRetestBtn) nextRetestBtn.addEventListener('click', nextRetestQuestion);
+  const closeRetestBtn = document.getElementById('closeRetestBtn');
+  if (closeRetestBtn) closeRetestBtn.addEventListener('click', closeModal);
   const cancelModalBtn = document.getElementById('cancelModalBtn');
   if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeModal);
 
@@ -1144,6 +1358,8 @@ function attachHandlers(){
   const resetBtn = document.getElementById('resetBtn');
   if (resetBtn) resetBtn.addEventListener('click', resetAllData);
 }
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.modal) closeModal(); });
 
 init();
 </script>

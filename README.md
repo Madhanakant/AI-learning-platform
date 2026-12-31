@@ -16,7 +16,7 @@ A self-contained, working prototype (single HTML file, no backend, no build step
 2. **Adaptive Assessment** — question difficulty adapts per answer (IRT-inspired), producing a calibrated 0–100 proficiency score per skill.
 3. **Gap Detection Engine** — compares current vs. target proficiency per skill into an explainable gap matrix (not a single opaque score).
 4. **Recommendation Engine** — ranks gaps by `gap size × skill weight` so the highest-impact training surfaces first, with a plain-language "why this was recommended."
-5. **Closed-Loop Re-assessment** — completing a module triggers a short re-check quiz; a gap is only marked closed once it's verified, not assumed.
+5. **Closed-Loop Re-assessment** — after studying a resource, the learner answers two unseen questions; the score rises only if both are correct.
 6. **Learner Dashboard** — KPI cards, a live radar chart (current vs. target), full gap matrix, and activity log.
 7. **Admin / Manager Dashboard** — team-wide competency heatmap grouped by role, an average-gap bar chart, and an auto-generated insight on the most common organization-wide skill gap.
 
@@ -67,7 +67,9 @@ git push -u origin main
 
 ## Notes / known limitations of this prototype
 
-- The question banks (36 questions across 12 skills) and scoring buckets are hand-authored for demo purposes. A production version would use a real Item Response Theory model and a larger, validated item bank.
+- The question banks (36 assessment and 72 re-test questions across 12 skills) and scoring buckets are hand-authored for demo purposes. A production version would use a real Item Response Theory model and a larger, validated item bank.
+- Learning resources are links to external sites (`CONTENT` in `index.html`).
+- Retaking the full assessment reuses the same questions.
 - Data persists via `localStorage`, so it's per-browser, not shared across users/devices. For a real deployment this would move to a proper backend + database so admins see live data from every learner.
 - Two sample role frameworks (Data Analyst, Frontend Developer) are included; the framework/role/skill data is fully data-driven in `index.html` (`ROLES`, `QUESTIONS`, `CONTENT` objects), so adding more roles or aligning to a real taxonomy (e.g. NSQF) is a matter of extending those objects.
 
